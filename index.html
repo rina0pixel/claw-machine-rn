@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Grab Your Word - Claw Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink:#ff7981;
+    --neon:#6AF63E;
+    --charcoal:#1f1f1f;
+    --panel:#2b2b2b;
+    --glass:#eef1f3;
+    --accent:#67c05a;
+    --machine-w: 820px;
+    --machine-h: 1080px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;background:#161616;margin:0}
+  body{display:flex;align-items:center;justify-content:center;padding:16px;color:#222;font-family:Rubik,system-ui,Segoe UI,Arial}
+
+  .machine{
+    width: min(var(--machine-w), 96vw);
+    aspect-ratio: 820/1080;
+    background:#fafafa;
+    border-radius: 16px;
+    overflow:hidden;
+    box-shadow: 0 25px 60px rgba(0,0,0,.45), inset 0 0 0 8px #222;
+    position:relative;
+  }
+
+  /* Banner */
+  .banner{
+    position:relative;
+    background:#2a2a2a;
+    color:#fff;
+    height:90px;
+    display:flex;align-items:center;justify-content:center;
+    font: 46px/1 "Luckiest Guy", cursive;
+    letter-spacing:1px;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35);
+  }
+  .banner::before, .banner::after{
+    content:"";
+    position:absolute;left:0;right:0;height:16px;
+    background:
+      radial-gradient(circle at 10px 8px,var(--pink) 0 6px,transparent 7px) 0 0/26px 100% repeat-x,
+      radial-gradient(circle at 10px 8px,var(--neon) 0 6px,transparent 7px) 13px 0/26px 100% repeat-x;
+    filter: drop-shadow(0 1px 0 #0005);
+  }
+  .banner::before{top:-16px}
+  .banner::after{bottom:-16px}
+
+  /* Playfield (glass box) */
+  .playfield{
+    position:absolute;left:24px;right:24px;top:120px;height:58%;
+    background:linear-gradient(#f7f7f7,#ececec 65%,#e7e7e7);
+    border-radius:12px 12px 0 0;
+    box-shadow: inset 0 0 0 8px #efefef, inset 0 -8px 0 #d8d8d8, 0 6px 0 #d9d9d9;
+    overflow:hidden;
+  }
+  .back-wall{
+    position:absolute;inset:0;
+    background:radial-gradient(120% 80% at 50% -10%, #ffffff 0,#f5f5f5 55%,#efefef 100%);
+    opacity:.7;
+  }
+  .floor{
+    position:absolute;left:0;right:0;bottom:0;height:24px;background:#f0f0f0;border-top:1px solid #d6d6d6;
+  }
+
+  /* Chute opening and prize window */
+  .chute{
+  position:absolute;left:24px;right:24px;bottom:0;height:36%;
+  background:#222;border-top:10px solid #1a1a1a;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:24px;gap:28px;
+}
+  .prize-window{
+  width:40%; /* was 34% */
+  height:88%; /* a touch taller for balance */
+  background:linear-gradient(180deg,#f2f5f6,#e9ecef);
+  border-radius:8px; box-shadow: inset 0 0 0 10px #53b93f, inset 0 0 0 12px #1a1a1a;
+  position:relative; overflow:hidden;
+}
+  .prize-window::after{
+    content:""; position:absolute; inset:14px; border-radius:4px;
+    background:
+      linear-gradient(105deg,rgba(255,255,255,.75) 0 30%, transparent 31% 60%, rgba(255,255,255,.35) 61% 100%);
+    mix-blend-mode:screen; pointer-events:none;
+  }
+  
+.word{
+  position:absolute; inset:14px;
+  display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start; padding:4px;
+}
+
+/* balls placed in the prize window */
+.word .ball,
+.ball.collected{
+  position:relative;
+  left:auto; top:auto;
+  transform:none;
+  width:66px; height:66px;
+  margin:0;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.25));
+}
+
+  /* Controls area */
+  .controls{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:18px; flex:1;
+}
+
+/* Left/Right row */
+.dpad.lr{
+  position:static; width:auto; height:auto;
+  display:flex; gap:16px; place-items:center;
+}
+.dpad.lr button{
+  position:relative; inset:auto;
+  width:66px; height:66px; border:none; border-radius:12px;
+  background:linear-gradient(#7ee06b,#5bbf4b);
+  box-shadow: inset 0 0 0 6px #1d6418, 0 4px 0 #12430f, 0 8px 18px rgba(0,0,0,.25);
+  cursor:pointer; color:#fff; display:grid; place-items:center;
+}
+ .dpad.lr button:active{ transform:translateY(2px) }
+.dpad.lr svg{ width:28px; height:28px; fill:#fff }
+
+ .grab{
+  width:180px; /* was 220px */
+  height:180px;
+  border:none; border-radius:50%;
+  background: radial-gradient(circle at 35% 30%, #ffb3ba 0, #ff8d98 40%, #ff7886 65%, #ff6a79 100%);
+  box-shadow: inset 0 0 0 8px #ffe3e6, inset 0 0 0 16px #c7c7c7,
+              0 12px 0 #a7a7a7, 0 18px 40px rgba(0,0,0,.35);
+  cursor:pointer; transition:transform .03s ease;
+}
+.grab:active{ transform:translateY(2px) }
+
+  /* Balls */
+  .ball{
+    position:absolute;width:88px;height:88px;border-radius:50%;
+    display:grid;place-items:center;
+    font: 48px/1 "Luckiest Guy", cursive;color:#111;
+    user-select:none; pointer-events:none;
+    transform:translate(-50%,-50%) rotate(var(--r,0deg));
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,.8), transparent 45%),
+      radial-gradient(circle at 70% 75%, rgba(0,0,0,.15), transparent 40%),
+      var(--c,#87a);
+    filter: drop-shadow(0 6px 0 #c5c5c5) drop-shadow(0 14px 24px rgba(0,0,0,.35));
+  }
+
+  /* Claw */
+  .claw{ position:absolute; left:50%; top:10px; transform:translateX(-50%); width:60px; z-index:5; }
+  .track{ position:absolute; left:24px; right:24px; top:96px; height:20px; background:#222;
+          border-radius:8px; box-shadow: inset 0 3px 0 #555}
+  .carriage{ position:absolute; width:60px; height:24px; top:-8px; background:#3b3b3b; left:0; border-radius:8px; }
+  .rope{ position:absolute; width:6px; top:0; left:50%; transform:translateX(-50%); height:90px; background:repeating-linear-gradient(180deg,#444 0 4px,#777 4px 8px); }
+  .head{ position:absolute; left:50%; transform:translate(-50%,-50%); top:90px; width:74px;height:74px;border-radius:50%;
+         background:#2f8d2a; box-shadow: inset 0 0 0 12px #4bd03f, 0 6px 0 #1b4f18; }
+  .palm{ position:absolute; width:14px; height:48px; background:#2f8d2a; top:112px; left:50%; transform:translateX(-50%); border-radius:6px; }
+  .arm{
+    --angle:0deg; position:absolute; width:16px;height:52px;background:#2f8d2a; top:120px; left:50%;
+    transform-origin: 8px 0; border-radius:8px;
+    transform:translate(-50%,0) rotate(var(--angle));
+    box-shadow: inset 0 0 0 4px #67d65b;
+  }
+  .arm.right{ --angle:35deg; transform:translate(6px,0) rotate(var(--angle)) }
+  .arm.left{ --angle:-35deg; transform:translate(-22px,0) rotate(var(--angle)) }
+
+  /* Drop zone hint (invisible, but keep numbers in sync with JS) */
+  .drop-hint{ position:absolute; left:34px; bottom:calc(36% + 24px); width:260px; height:20px; pointer-events:none; }
+  /* Glass reflection */
+  .glass{
+    position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen;
+    background: linear-gradient(120deg, rgba(255,255,255,.35) 0 35%, transparent 36% 70%, rgba(255,255,255,.15) 71% 100%);
+  }
+
+  /* Helper text */
+  .help{
+    position:absolute; top:92px; right:34px; padding:6px 10px; border-radius:6px;
+    background:#000; color:#fff; font-size:12px; opacity:.7;
+  }
+  .legend b{color:#fff}
+.modal{
+  position:absolute; inset:0; display:none;
+}
+.modal.open{ display:flex; align-items:center; justify-content:center; }
+.modal-backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:1; }
+.dialog{
+  position:relative; z-index:2; background:#fff; color:#111;
+  padding:18px 22px; border-radius:12px; width:min(420px,90%);
+  box-shadow:0 20px 50px rgba(0,0,0,.45); text-align:center;
+  font-weight:600;
+}
+.dialog .btn{
+  margin-top:14px; background:linear-gradient(#7ee06b,#5bbf4b);
+  color:#fff; border:none; border-radius:10px; padding:10px 22px;
+  font-size:16px; box-shadow:0 4px 0 #12430f; cursor:pointer;
+}
+/* celebration modal */
+.dialog.celebrate{ overflow:hidden }
+.dialog.celebrate .msg{
+  font-size:20px; margin-bottom:8px;
+  animation: pop-in .35s ease-out both, pulse 1.6s ease-in-out infinite;
+}
+.dialog.celebrate::before,
+.dialog.celebrate::after{
+  content:""; position:absolute; inset:-40%;
+  background:
+    radial-gradient(#ffcc00 6px, transparent 7px) 0 0/40px 40px,
+    radial-gradient(#00e5ff 6px, transparent 7px) 20px 20px/40px 40px,
+    radial-gradient(#ff5bd5 6px, transparent 7px) 10px 30px/40px 40px,
+    radial-gradient(#6aff6a 6px, transparent 7px) 30px 10px/40px 40px;
+  opacity:.28; animation: confetti 6s linear infinite;
+}
+.dialog.celebrate::after{
+  filter:hue-rotate(120deg); opacity:.36; animation-direction:reverse;
+}
+@keyframes pop-in{ from{transform:scale(.85); opacity:0} to{transform:scale(1); opacity:1} }
+@keyframes pulse{ 0%,100%{text-shadow:0 0 0 rgba(0,0,0,0)} 50%{text-shadow:0 2px 12px rgba(0,0,0,.15)} }
+@keyframes confetti{ to{ transform:rotate(360deg) } }
+</style>
+</head>
+<body>
+  <div class="machine" id="machine">
+    <div class="banner">GRAB YOUR WORD</div>
+
+    <div class="track"></div>
+
+    <div class="playfield" id="playfield">
+      <div class="back-wall"></div>
+
+      <!-- Claw -->
+      <div class="claw" id="claw">
+        <div class="carriage"></div>
+        <div class="rope" id="rope"></div>
+        <div class="head"></div>
+        <div class="palm" id="palm"></div>
+        <div class="arm left" id="armL"></div>
+        <div class="arm right" id="armR"></div>
+      </div>
+
+      <!-- Balls go here -->
+      <div id="balls"></div>
+
+      <div class="floor"></div>
+      <div class="glass"></div>
+      <div class="drop-hint" aria-hidden="true"></div>
+      <div class="help">Arrows / WASD = move • Space/Enter = grab/release</div>
+    </div>
+
+    <div class="chute">
+      <div class="prize-window">
+        <div class="word" id="word"></div>
+      </div>
+
+      <div class="controls">
+  <div class="dpad lr" aria-label="Left/Right">
+    <button class="left" data-dir="left" aria-label="Left">
+      <svg viewBox="0 0 24 24"><path d="M4 12l10 8V4z"/></svg>
+    </button>
+    <button class="right" data-dir="right" aria-label="Right">
+      <svg viewBox="0 0 24 24"><path d="M20 12L10 4v16z"/></svg>
+    </button>
+  </div>
+
+  <button class="grab" id="grabBtn" aria-label="Grab / Release"></button>
+</div>
+    </div>
+<div class="modal" id="fullModal" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="dialog">
+    <div class="msg">Take out the balls firsts to continue grabbing.</div>
+    <button id="modalOk" class="btn">Ok</button>
+  </div>
+</div>
+<div class="modal" id="winModal" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="dialog">
+    <div class="msg">Congratulations! You got all the balls.</div>
+    <button id="winOk" class="btn" type="button">Ok</button>
+  </div>
+</div>
+  </div>
+
+<script>
+(() => {
+  const playfield = document.getElementById('playfield');
+  const ballsLayer = document.getElementById('balls');
+  const wordEl = document.getElementById('word');
+
+  const claw = document.getElementById('claw');
+  const rope = document.getElementById('rope');
+  const armL = document.getElementById('armL');
+  const armR = document.getElementById('armR');
+
+const modal = document.getElementById('fullModal');
+const modalOk = document.getElementById('modalOk');
+const winModal = document.getElementById('winModal');
+const winOk = document.getElementById('winOk');
+
+function showWinModal(){
+  winModal.classList.add('open');
+  winModal.setAttribute('aria-hidden','false');
+  uiLocked = true;
+}
+function hideWinModal(){
+  winModal.classList.remove('open');
+  winModal.setAttribute('aria-hidden','true');
+  uiLocked = false;
+}
+
+function resetMachine(){
+  // clear prize window
+  wordEl.innerHTML = '';
+  // remove balls and recreate
+  ballsLayer.innerHTML = '';
+  balls.length = 0;
+  createBalls();
+  // reset claw state
+  openArms();
+  state.carrying = null;
+  state.dropping = false;
+  state.retracting = false;
+  state.rope = 82;
+  state.yTop = 24;
+  state.x = pfRect().width * 0.5;
+  setClawPos();
+  // unlock UI and recalc capacity
+keys.clear?.();
+  uiLocked = false;
+  recalcCapacity();
+}
+
+winOk.addEventListener('click', () => {
+  hideWinModal();
+  resetMachine();
+});
+
+const SLOT_SIZE = 66;   // must match CSS collected ball size
+const GAP_SIZE  = 8;    // must match CSS gap in .word
+let prizeCapacity = 0;
+let uiLocked = false;
+
+function recalcCapacity(){
+  const w = wordEl.clientWidth;
+  const h = wordEl.clientHeight;
+  const cols = Math.max(1, Math.floor((w + GAP_SIZE) / (SLOT_SIZE + GAP_SIZE)));
+  const rows = Math.max(1, Math.floor((h + GAP_SIZE) / (SLOT_SIZE + GAP_SIZE)));
+  prizeCapacity = rows * cols;
+}
+function collectedCount(){
+  return wordEl.querySelectorAll('.ball').length;
+}
+function isPrizeFull(){
+  return collectedCount() >= prizeCapacity;
+}
+function showFullModal(){
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+  uiLocked = true;
+}
+function hideFullModal(){
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden','true');
+  uiLocked = false;
+}
+modalOk.addEventListener('click', () => {
+  wordEl.innerHTML = '';
+  hideFullModal();
+});
+
+  // Dimensions
+  const pfRect = () => playfield.getBoundingClientRect();
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  // Colors for balls
+  const ballColors = [
+    '#8cc0ff', '#ffd56b', '#ff8fab', '#9d4edd', '#7bd389', '#4ea8de',
+    '#ff9770', '#f72585', '#a7c957', '#64dfdf', '#f3722c', '#1dd3b0'
+  ];
+
+  // Create balls with letters
+  const letters = Array.from('abcmxusgvydtoelpr');
+  const balls = [];
+  const floorY = () => (pfRect().height - 18);
+  const radius = 44;
+
+  function createBalls() {
+    ballsLayer.innerHTML = '';
+    const width = pfRect().width;
+    const yBase = floorY() - radius;
+
+    letters.forEach((ch, i) => {
+      const el = document.createElement('div');
+      el.className = 'ball';
+      el.textContent = ch;
+      el.style.setProperty('--c', ballColors[i % ballColors.length]);
+      el.style.setProperty('--r', (Math.random() * 50 - 25).toFixed(1) + 'deg');
+
+      const x = 60 + Math.random() * (width - 120);
+      const y = yBase - Math.random() * 60 - (i % 3) * 8;
+
+      const ball = { el, x, y, vy: 0, grabbed: false, removed: false, r: radius };
+      setBallPos(ball);
+      ballsLayer.appendChild(el);
+      balls.push(ball);
+    });
+  }
+
+  function setBallPos(ball) {
+    ball.el.style.left = ball.x + 'px';
+    ball.el.style.top = ball.y + 'px';
+  }
+
+  // Simple gravity to settle released balls
+  function physicsStep() {
+    const g = 0.85;
+    const damp = 0.6;
+    const fY = floorY() - radius;
+
+    for (const b of balls) {
+      if (b.grabbed || b.removed) continue;
+      b.vy += g;
+      b.y += b.vy;
+      if (b.y >= fY) {
+        b.y = fY;
+        b.vy *= -damp;
+        if (Math.abs(b.vy) < 0.25) b.vy = 0;
+      }
+      setBallPos(b);
+    }
+  }
+
+  // Claw state
+  const state = {
+    x: pfRect().width * 0.5,
+    yTop: 24,
+    rope: 90,
+    vx: 0,
+    vy: 0,
+    dropping: false,
+    retracting: false,
+    carrying: null,
+    armsClosed: false
+  };
+
+  function setClawPos() {
+    claw.style.left = state.x + 'px';
+    rope.style.height = state.rope + 'px';
+
+    const baseX = state.x;
+    const baseY = state.yTop + state.rope;
+
+    if (state.carrying) {
+      state.carrying.x = baseX;
+      state.carrying.y = baseY + 24;
+      setBallPos(state.carrying);
+    }
+  }
+
+  function openArms() {
+    armL.style.setProperty('--angle', '-35deg');
+    armR.style.setProperty('--angle', '35deg');
+    state.armsClosed = false;
+  }
+  function closeArms() {
+    armL.style.setProperty('--angle', '-12deg');
+    armR.style.setProperty('--angle', '12deg');
+    state.armsClosed = true;
+  }
+
+  // Movement
+  const speed = 4.4;
+  const keys = new Set();
+  function handleKeys() {
+    const r = pfRect();
+    let vx = 0, vy = 0;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) vx -= speed;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) vx += speed;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) vy -= speed * 0.8;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) vy += speed * 0.8;
+
+    // While dropping/retracting, vertical is controlled by sequence
+    if (state.dropping || state.retracting) vy = 0;
+
+    state.vx = vx;
+    state.vy = vy;
+
+    state.x = clamp(state.x + state.vx, 40, r.width - 40);
+    state.yTop = clamp(state.yTop + state.vy, 8, r.height * 0.55);
+  }
+
+  // Drop / grab
+  function actionButton() {
+  if (uiLocked) return;
+  if (isPrizeFull()) { showFullModal(); return; }
+
+  if (state.carrying) {
+    openArms();
+    const drop = state.carrying;
+    drop.grabbed = false;
+    state.carrying = null;
+
+    const zone = dropZone();
+    const willCollect = (drop.x > zone.left && drop.x < zone.right);
+    if (willCollect) {
+      collectAfterFall(drop);
+    }
+    return;
+  }
+  if (!state.dropping && !state.retracting) {
+    state.dropping = true;
+    openArms();
+  }
+}
+
+  // Define drop zone (aligned with prize-window)
+  function dropZone() {
+    const mRect = document.getElementById('machine').getBoundingClientRect();
+    const pRect = document.querySelector('.prize-window').getBoundingClientRect();
+    const pf = pfRect();
+    // Convert prize-window x-range into playfield coordinates
+    const left = (pRect.left - mRect.left) + 20;
+    const right = left + pRect.width - 40;
+    const bottom = pf.height - (document.querySelector('.chute').getBoundingClientRect().height) - 10;
+    return { left, right, bottom };
+  }
+
+  function tryGrab() {
+    const grabX = state.x;
+    const grabY = state.yTop + state.rope + 24;
+    let nearest = null;
+    let bestD = 9999;
+    for (const b of balls) {
+      if (b.removed || b.grabbed) continue;
+      const dx = b.x - grabX;
+      const dy = b.y - grabY;
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; nearest = b; }
+    }
+    if (nearest && bestD < 42) {
+      nearest.grabbed = true;
+      nearest.vy = 0;
+      closeArms();
+      state.carrying = nearest;
+      state.dropping = false;
+      state.retracting = true;
+    }
+  }
+
+function collectAfterFall(ball) {
+  const targetBox = wordEl;
+  const zone = dropZone();
+  ball.removed = true;
+
+  const fall = () => {
+    if (ball.y < floorY() - radius) {
+      ball.vy += 0.9;
+      ball.y += ball.vy;
+      setBallPos(ball);
+      requestAnimationFrame(fall);
+    } else {
+      slide();
+    }
+  };
+
+  const slide = () => {
+    const targetX = zone.left + (zone.right - zone.left) * 0.5;
+    const dx = targetX - ball.x;
+    if (Math.abs(dx) > 2) {
+      ball.x += dx * 0.15;
+      setBallPos(ball);
+      requestAnimationFrame(slide);
+    } else {
+      appendToWindow();
+    }
+  };
+
+  const appendToWindow = () => {
+  if (isPrizeFull()) { showFullModal(); return; }
+  ball.el.style.left = '';
+  ball.el.style.top = '';
+  ball.el.classList.add('collected');
+  wordEl.appendChild(ball.el);
+
+  // If every ball has been collected, celebrate
+  if (balls.every(b => b.removed)) {
+    setTimeout(showWinModal, 250); // small delay to finish the slide-in
+  }
+};
+
+  requestAnimationFrame(fall);
+}
+
+  // Main loop
+  function step() {
+    handleKeys();
+
+    // Drop/retract automation
+    if (state.dropping) {
+      state.rope += 8;
+      const pfH = pfRect().height;
+      if (state.yTop + state.rope >= pfH - 60) {
+        state.rope = pfH - 60 - state.yTop;
+        state.dropping = false;
+        state.retracting = true;
+      }
+      tryGrab();
+    } else if (state.retracting) {
+      state.rope -= 8;
+      if (state.rope <= 82) {
+        state.rope = 82;
+        state.retracting = false;
+      }
+    }
+
+    setClawPos();
+    physicsStep();
+    requestAnimationFrame(step);
+  }
+
+  // Input wiring
+  window.addEventListener('keydown', e => {
+    const k = e.code;
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'].includes(k)) keys.add(k);
+    if (k === 'Space' || k === 'Enter') { e.preventDefault(); actionButton(); }
+  });
+  window.addEventListener('keyup', e => {
+    keys.delete(e.code);
+  });
+
+  // D-Pad buttons
+  document.querySelectorAll('.dpad button').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const press = () => {
+      if (dir==='left') keys.add('ArrowLeft');
+      if (dir==='right') keys.add('ArrowRight');
+      if (dir==='up') keys.add('ArrowUp');
+      if (dir==='down') keys.add('ArrowDown');
+    };
+    const release = () => {
+      if (dir==='left') keys.delete('ArrowLeft');
+      if (dir==='right') keys.delete('ArrowRight');
+      if (dir==='up') keys.delete('ArrowUp');
+      if (dir==='down') keys.delete('ArrowDown');
+    };
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('touchstart', e=>{e.preventDefault(); press();},{passive:false});
+    window.addEventListener('mouseup', release);
+    window.addEventListener('touchend', release);
+  });
+
+  document.getElementById('grabBtn').addEventListener('click', actionButton);
+
+  // Init
+  createBalls();
+  setClawPos();
+  openArms();
+  requestAnimationFrame(step);
+
+  // Resize handling
+  new ResizeObserver(() => {
+    // Keep claw in bounds on resize
+    state.x = clamp(state.x, 40, pfRect().width - 40);
+    setClawPos();
+    // Re-seat floor for balls so they don't sink on resize
+    balls.forEach(setBallPos);
+  }).observe(playfield);
+recalcCapacity();
+new ResizeObserver(recalcCapacity).observe(wordEl);
+new ResizeObserver(recalcCapacity).observe(document.querySelector('.prize-window'));
+})();
+</script>
+</body>
+</html>
